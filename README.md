@@ -1,8 +1,10 @@
 # Project Sigma FX · USD/KRW factor attribution
 
-This repository brings the USD/KRW data preparation, rolling regressions, residual tests and offline dashboard together. You can run the tests with synthetic inputs on a fresh clone.
+Project Sigma FX studies how much of each day's USD/KRW move can be explained by changes in currencies, rates, equities and foreign investor flows. It includes data preparation, rolling regressions, residual tests and an offline dashboard.
 
-[Setup](#setup) · [Run the study](#run-the-study) · [데이터 준비](research/fx/README.md) · [분석 방법과 재현 절차](docs/krw_factors.md)
+[Setup](#setup) · [Run the study](#run-the-study) · [Factor selection](#factor-selection) · [데이터 준비](research/fx/README.md) · [6팩터 분석](docs/krw_factors.md) · [연도별 조합 검증](docs/krw_search.md)
+
+**Main finding.** Keeping the six factors and refitting their coefficients daily over the previous 126 observations explained **42.95%** of daily return variation on the 1,092 dates shared by all 11 candidates. Choosing factors again each January explained **41.75%** on the same dates. Both figures measure same-day attribution.
 
 ## FX research
 
@@ -29,7 +31,31 @@ Same-day flow reduced full-sample RMSE by **0.94 bp** relative to five factors, 
 
 **Interpretation.** The currency baskets use same-day moves, the Fed releases H.10 quotes weekly, and the study uses current data vintages. The results measure how much of the observed move the factors explain. Forecasting tomorrow’s return would require a separate test.
 
-### USD/KRW residual distribution
+## Factor selection
+
+Both experiments use the same **1,092 dates in 2021–25**. Requiring all five additional inputs removed 44 dates from the original study. We refit every model on this common calendar, including the six-factor reference. Its 126-observation RMSE therefore changes from 42.73 to 42.96 bp.
+
+### Did any of five more daily factors improve the model?
+
+The [first experiment](docs/krw_subsets.md) kept the six factors and tested all 32 combinations of offshore yuan returns, US two-year yield changes, Brent returns, momentum and a carry proxy. We used 875 dates in 2021–24 to choose a subset and 217 dates in 2025 to evaluate it. The rolling window stayed at 126 observations.
+
+Adding USD/CNH alone minimized selection RMSE (43.27 vs 43.65 bp). In 2025, RMSE rose from 40.06 to 40.20 bp. The paired 95% interval for the change was −0.46 to +0.95 bp. We retain the six-factor reference. This compares historical attribution using same-date market readings. Earlier exploratory work already examined 2025.
+
+### Does selecting the factors again each year help?
+
+The [walk-forward experiment](docs/krw_search.md) allowed any of the 11 factors to enter or leave. We evaluated **2,048 subsets × 3 windows**, including an intercept-only model. Each January we chose the subset with the lowest pooled RMSE through the prior December, starting with 176 daily errors in 2020. The chosen factors stayed fixed for one year while their coefficients updated daily.
+
+| Window (observations) | Fixed six RMSE (bp) | Annual selection RMSE (bp) | All 11 RMSE (bp) | Fixed six R² | Annual selection R² |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 63 | 44.53 | 45.32 | 46.68 | 38.71% | 36.52% |
+| 126 | **42.96** | 43.41 | 43.73 | **42.95%** | 41.75% |
+| 252 | 43.31 | 43.78 | 43.60 | 42.02% | 40.76% |
+
+Choosing the window and subset together each January produced **43.72 bp RMSE and 40.92% R²**. This rule beat the 126-observation reference in three years, but larger errors in 2022 and 2024 outweighed those gains. Only five annual decisions are available.
+
+**What did hindsight reveal?** Replacing semiconductors with USD/CNH at 126 observations gave the lowest five-year RMSE (42.63 bp, R² 43.82%). We identified that combination using all five years. The Asia basket appeared in every one of the 15 annual winners across the three windows. The [year-by-year results](docs/krw_search.md) separate these retrospective rankings from the choices made with earlier data.
+
+## USD/KRW residual distribution
 
 For the six-factor model with same-day flow, each z-score measures how far the current error falls from the mean of the previous 60 errors, in units of their sample standard deviation.
 
@@ -105,6 +131,21 @@ Open `KRW_Factor_Desk.html` locally to inspect daily contributions, residual fla
 - [`run_krw.py`](scripts/run_krw.py) writes `matched.csv` for the table and `matched_six_seoul.csv` for daily contributions and residuals.
 - [`krw_robust.py`](scripts/krw_robust.py) writes `normality.json`, `errors.csv` and `metrics.csv` and compares OLS, Student-t and Kalman estimates.
 - [`krw_reversal.py`](scripts/krw_reversal.py) checks consecutive observations and delayed entry. For 48 observations with `2 ≤ |z| < 3`, spot moved against the residual by an average of 30.49 bp by the next quote and 2.17 bp over the following interval. The first interval starts at the same quote used to calculate the signal.
+
+### Reproduce the subset experiments
+
+Use the six-factor panel from the steps above. Prepare a separate [daily input CSV](docs/krw_subsets.md#일별-입력) with columns `date,usd_cnh,dgs2,brent,fed_mid,bok_base`. The [annual search](docs/krw_search.md#재현-방법) needs 2019 market data and the policy rates in effect at the end of 2018 to initialize the longest window. The tests use synthetic inputs and run without these files.
+
+```bash
+python scripts/krw_subsets.py --panel "$panel" \
+  --external data/fx/imports/subsets-2020-25/daily.csv \
+  --out "$reports/subsets-32"
+python scripts/krw_search.py --panel "$panel" \
+  --external data/fx/imports/subsets-2019-25/daily.csv \
+  --out "$reports/search-11"
+```
+
+In `search-11/`, read `walk_forward.csv` for the annual choices and their performance, `subsets.csv` for retrospective rankings and `effects.csv` for standalone R², Shapley contributions and the effect of removing each factor. Each run also records the daily errors and an input manifest. Use a fresh output directory for each run.
 
 ## Code origins
 
