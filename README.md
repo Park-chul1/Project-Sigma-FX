@@ -2,9 +2,23 @@
 
 Project Sigma FX studies how much of each day's USD/KRW move can be explained by changes in currencies, rates, equities and foreign investor flows. It includes data preparation, rolling regressions, residual tests and an offline dashboard.
 
-[Setup](#setup) · [Run the study](#run-the-study) · [Factor selection](#factor-selection) · [데이터 준비](research/fx/README.md) · [6팩터 분석](docs/krw_factors.md) · [연도별 조합 검증](docs/krw_search.md)
+[Setup](#setup) · [Run the study](#run-the-study) · [Factor selection](#factor-selection) · [데이터 준비](research/fx/README.md) · [6팩터 분석](docs/krw_factors.md) · [연도별 조합 검증](docs/krw_search.md) · [10년 칼만 필터 검증](docs/krw_kalman.md)
 
-**Main finding.** Keeping the six factors and refitting their coefficients daily over the previous 126 observations explained **42.95%** of daily return variation on the 1,092 dates shared by all 11 candidates. Choosing factors again each January explained **41.75%** on the same dates. Both figures measure same-day attribution.
+**Scope.** The model estimates exposures from earlier observations, then uses today's market moves to explain today's USD/KRW return. Walk-forward validation tests how well those exposures carry over. A tradable forecast would need a decision time, inputs available by that time and a return measured afterwards.
+
+## Ten years of same-day attribution
+
+On **2,203 common dates in 2016–25**, the continuous Kalman filter explained **49.40%** of daily return variation, compared with **48.79%** for rolling OLS. The improvement reversed in 2021–25. We retain the six-factor, 126-observation OLS model as the reference.
+
+| Six-factor model | 10-year RMSE (bp) | 10-year R² | 2021–25 R² | 2023 R² |
+| --- | ---: | ---: | ---: | ---: |
+| Rolling OLS, 126 observations | 39.55 | 48.79% | 42.95% | 33.53% |
+| Kalman filter restarted every window | 39.49 | 48.96% | 43.04% | 33.84% |
+| Continuous Kalman filter | 39.32 | 49.40% | 42.73% | 37.39% |
+
+The [continuous filter](factor_pipeline/krw_kalman.py) carries the previous state and its covariance forward. It scores each day's return before updating the state with that return. The paired 95% block-bootstrap interval for the RMSE difference versus OLS was −0.76 to +0.27 bp.
+
+**Why was 2023 difficult?** The Asia basket added just 0.26 percentage points of R² in the second quarter. Adding the preceding H.10 observation's dollar return alongside the current basket raised 2023 OLS R² from 33.53% to 40.44%, but reduced it in 2024 and 2025. This was an exploratory test motivated by the 2023 errors. The [ten-year study and replication steps](docs/krw_kalman.md) cover the quarterly results, annual tuning and the separate CNH series used for the extended subset search.
 
 ## FX research
 
@@ -33,7 +47,7 @@ Same-day flow reduced full-sample RMSE by **0.94 bp** relative to five factors, 
 
 ## Factor selection
 
-Both experiments use the same **1,092 dates in 2021–25**. Requiring all five additional inputs removed 44 dates from the original study. We refit every model on this common calendar, including the six-factor reference. Its 126-observation RMSE therefore changes from 42.73 to 42.96 bp.
+The two five-year experiments below use the same **1,092 dates in 2021–25**. Requiring all five additional inputs removed 44 dates from the original study. We refit every model on this common calendar, including the six-factor reference. Its 126-observation RMSE therefore changes from 42.73 to 42.96 bp.
 
 ### Did any of five more daily factors improve the model?
 

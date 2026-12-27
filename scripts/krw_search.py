@@ -40,6 +40,7 @@ def main():
     info = {
         "panel_sha256": meta["panel_sha256"],
         "external_sha256": hashlib.sha256(args.external.read_bytes()).hexdigest(),
+        "cnh_input": "published changes in bp" if "usd_cnh_change_bp" in ext else "daily prices",
         "clock": args.clock, "panel_lag": meta["prior_close_lag"],
         "windows": WINDOWS, "factors": FACTORS, "subsets": len(SETS),
         "evaluation_dates": [str(d.date()) for d in (daily.index[0], daily.index[-1])],

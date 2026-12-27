@@ -19,6 +19,19 @@ def label(subset):
     return "+".join(subset) or "base"
 
 
+def cnh_changes(changes, dates):
+    """Compound published changes, including Sundays, between H.10 endpoints.
+
+    Inputs are daily changes in bp relative to the preceding published quote.
+    A missing endpoint invalidates both adjoining intervals. Never fill quotes.
+    """
+    valid = changes.dropna()
+    if valid.empty or not np.isfinite(valid).all() or (valid <= -10000).any():
+        raise ValueError("Invalid CNH change")
+    log_path = np.log1p(valid / 1e4).cumsum()
+    return np.expm1(log_path.reindex(dates).diff()) * 1e4
+
+
 def prepare(panel, external, clock="same"):
     """Transform before dropping dates so missing quotes never create multi-day returns."""
     data = inputs(panel)
@@ -27,9 +40,15 @@ def prepare(panel, external, clock="same"):
     ):
         raise ValueError("External dates must be unique and ordered")
     quotes = external.reindex(data.index)
-    if (quotes[["usd_cnh", "brent"]] <= 0).any().any():
+    if ("usd_cnh" in quotes) == ("usd_cnh_change_bp" in quotes):
+        raise ValueError("Provide exactly one CNH input, prices or changes")
+    prices = [k for k in ("usd_cnh", "brent") if k in quotes]
+    if (quotes[prices] <= 0).any().any():
         raise ValueError("Expected positive FX and oil prices")
-    data["cnh"] = quotes.usd_cnh.pct_change(fill_method=None) * 1e4
+    if "usd_cnh" in quotes:
+        data["cnh"] = quotes.usd_cnh.pct_change(fill_method=None) * 1e4
+    else:
+        data["cnh"] = cnh_changes(external.usd_cnh_change_bp, data.index)
     data["us2"] = quotes.dgs2.diff() * 100
     data["brent"] = quotes.brent.pct_change(fill_method=None) * 1e4
     if clock in {"matched-same", "matched-prior"}:

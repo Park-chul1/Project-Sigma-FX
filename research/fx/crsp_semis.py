@@ -102,10 +102,12 @@ def source(folder, kind, digest):
     return parquet_sql([file]), manifest
 
 
-def build(root):
+def build(root, start_year=2019, end_year=2025):
+    if start_year > end_year:
+        raise ValueError("Invalid CRSP date range")
     base = Path(root) / "normalized/crsp"
     digest = hashlib.sha256()
-    schedule = SessionCalendar("2019-01-01", "2025-12-31").sessions
+    schedule = SessionCalendar(f"{start_year}-01-01", f"{end_year}-12-31").sessions
     rows = []
     with duckdb.connect(config={"threads": 1}) as db:
         query, meta = source(base / "security_info", "stksecurityinfohist", digest)
@@ -113,7 +115,7 @@ def build(root):
         if db.execute("SELECT count(*) FROM history").fetchone()[0] != meta["rows"]:
             raise ValueError("Security history row count mismatch")
         resolve_basket(db)
-        for year in range(2019, 2026):
+        for year in range(start_year, end_year + 1):
             for month in range(1, 13):
                 folder = base / f"daily/year={year}/month={month:02}"
                 query, meta = source(folder, "stkdlysecurityprimarydata", digest)
@@ -133,11 +135,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True, help="Data root containing normalized/crsp")
     parser.add_argument("--out", type=Path, required=True, help="New local CSV path")
+    parser.add_argument("--start-year", type=int, default=2019)
+    parser.add_argument("--end-year", type=int, default=2025)
     args = parser.parse_args()
     out = args.out.resolve()
     if any(out.is_relative_to((args.root / k).resolve()) for k in ("raw", "normalized")):
         parser.error("Choose an output outside raw and normalized source trees")
-    rows, source_hash = build(args.root)
+    rows, source_hash = build(args.root, args.start_year, args.end_year)
     out.parent.mkdir(exist_ok=True, parents=True)
     with out.open("x", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream)
