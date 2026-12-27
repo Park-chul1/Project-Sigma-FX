@@ -1,0 +1,42 @@
+# Market inputs, vendor files, generated reports and offline dashboards
+/data/
+/reports/
+*.parquet
+*.duckdb*
+*.db
+*.sqlite*
+*.feather
+*.arrow
+*.csv
+*.xlsx
+*.xls
+*.npy
+KRW_Factor_Desk.html
+
+# Local credentials
+.env
+.env.*
+.pgpass
+*.pem
+*.key
+credentials*
+secrets*
+
+# Python environments and caches
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.cache/
+
+# Editor and runtime files
+.idea/
+.vscode/
+.DS_Store
+logs/
+*.log
+*.tmp
