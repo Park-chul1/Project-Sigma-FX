@@ -1,0 +1,111 @@
+# Project Sigma FX · USD/KRW factor attribution
+
+This repository brings the USD/KRW data preparation, rolling regressions, residual tests and offline dashboard together. You can run the tests with synthetic inputs on a fresh clone.
+
+[Setup](#setup) · [Run the study](#run-the-study) · [데이터 준비](research/fx/README.md) · [분석 방법과 재현 절차](docs/krw_factors.md)
+
+## FX research
+
+**How much of a move in USD/KRW can other markets explain?** On 3 December 2024, USD/KRW rose by ₩21.70 per dollar. The six-factor model implied a fall of ₩2.88. The difference, **+₩24.58 per dollar**, was 5.55 standard deviations above the recent mean residual. A positive residual means the won was weaker than the model implied.
+
+The [rolling regression](factor_pipeline/krw.py) fits an intercept and slopes by ordinary least squares (OLS) using QR factorization on the **previous 126 matched observations**. It then applies those coefficients to the current factor readings. The target is the simple return between New York noon quotes, in basis points (bp). The residual is the observed return minus the fitted return.
+
+### Does the timing of Korean equity flows matter?
+
+All four specifications use the same training windows and **1,136 evaluation dates** from 5 January 2021 to 30 December 2025.
+
+- **Two currency factors.** The dollar basket averages EUR, GBP, CAD and CHF returns quoted in local currency per dollar. The Asia factor starts with the average of CNY, TWD and SGD returns, then removes the dollar exposure estimated over the training window. Both exclude KRW.
+- **Three additional factors.** The five-factor model adds the log change in VIX, the change in the three-year yield spread (US minus Korea) and a US semiconductor basket's excess return over the US market. All three use earlier closes. The study selected the semiconductor stocks retrospectively.
+- **Korean equity flow.** The sixth factor measures foreign net purchases of KOSPI equities. The two versions use flows through the prior Seoul session or through the same calendar day in Seoul.
+
+| Rolling OLS specification | RMSE (bp) | MAE (bp) | 2025 RMSE (bp) |
+| --- | ---: | ---: | ---: |
+| Dollar and Asia baskets | 45.60 | 34.27 | 39.69 |
+| Five factors | 43.67 | 33.23 | **39.53** |
+| Five factors + prior Seoul flow | 43.98 | 33.46 | 40.10 |
+| Five factors + same-day Seoul flow | **42.73** | **32.50** | 39.92 |
+
+Same-day flow reduced full-sample RMSE by **0.94 bp** relative to five factors, but increased it by **0.38 bp** in 2025. Across all 1,136 dates the same-day model explained 42.7% of the variation in USD/KRW returns (R²). Differences use unrounded errors.
+
+**Interpretation.** The currency baskets use same-day moves, the Fed releases H.10 quotes weekly, and the study uses current data vintages. The results measure how much of the observed move the factors explain. Forecasting tomorrow’s return would require a separate test.
+
+### USD/KRW residual distribution
+
+For the six-factor model with same-day flow, each z-score measures how far the current error falls from the mean of the previous 60 errors, in units of their sample standard deviation.
+
+```python
+history = errors.shift(1).rolling(60)
+z = (errors - history.mean()) / history.std(ddof=1)
+```
+
+![USD/KRW residual histogram and simulated tail counts. There were 12 days with an absolute z-score of at least 3, versus 4.84 on average under Gaussian errors.](docs/krw_residuals.svg)
+
+**Twelve days accounted for 11.1% of total squared error.** The model flagged 60 days for review at `|z| ≥ 2`. Of those, 12 reached `|z| ≥ 3`, just 1.06% of the full sample. Scores ranged from −5.95 to +5.55.
+
+The [distribution test](scripts/krw_robust.py) repeats the same rolling standardization on 5,000 series of independent Gaussian errors. This accounts for the extra variation from estimating the mean and scale over short, overlapping windows.
+
+- **Center.** For `|z| < 3`, the largest gap between the empirical and truncated normal cumulative distributions on the test grid was 0.0248 (Monte Carlo p = 0.093).
+- **Tails.** The simulations averaged **4.84** days with `|z| ≥ 3`. Only 6 of 5,000 reached 12 or more (one-sided Monte Carlo p = 0.0014 with the plus-one correction).
+
+**Did a heavier-tailed model help?** Student-t regression downweights extreme errors during fitting. With 10 degrees of freedom it yielded **42.71 bp** RMSE versus **42.73 bp** for OLS. The 95% paired block bootstrap interval for the difference spanned zero (−0.21 to +0.15 bp). The sample shows more extremes than this Gaussian benchmark predicts, with no clear improvement in RMSE from the Student-t fit.
+
+## Setup
+
+Use Python 3.11 or later. Run these commands from the repository root.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
+```
+
+The tests run offline after installation. For Excel imports, install `openpyxl` for XLSX or `xlrd` for XLS. CSV imports use the base requirements.
+
+## Run the study
+
+The [input guide](research/fx/README.md) covers file formats, calendars and sources. Keep market inputs under `data/fx/` and generated files under `reports/krw/`. Both directories stay local.
+
+1. Fetch a fresh H.10 and FRED snapshot, or use a local one containing `h10.csv` and `us.csv`.
+2. For the six-factor study, add Korean three-year yields under `imports/ecos/` and KOSPI foreign flows under `imports/krx/` inside `data/fx/`. Build `derived/crsp/us_chips.csv` from licensed, normalized CRSP data, or reuse a local copy. The [basket builder](research/fx/crsp_semis.py) takes a data root containing `normalized/crsp/`.
+3. Build the panel and fit the models. Use a new output directory each time. The basic run can use the public series alone. The matched comparison, robustness checks, reversal tests and dashboard require all six factors.
+
+```bash
+# Skip the download if the snapshot is already available.
+snapshot=new-snapshot
+python research/fx/fetch_fred.py --out "data/fx/raw/$snapshot"
+
+# For a full build, prepare the Korean inputs and CRSP basket before this step.
+panel=data/fx/derived/krw-replay
+reports=reports/krw/replay
+python research/fx/prepare.py --snapshot "$snapshot" --out "$panel"
+python scripts/run_krw.py --panel "$panel" --out "$reports/main-release"
+```
+
+### Six-factor analysis and dashboard
+
+Continue in the same shell after confirming that `main-release/matched_six_seoul.csv` exists.
+
+```bash
+python scripts/krw_robust.py --panel "$panel" \
+  --reference "$reports/main-release/matched_six_seoul.csv" --out "$reports/robust"
+python scripts/krw_reversal.py --panel "$panel" \
+  --folder "$reports/robust" --out "$reports/reversal"
+for n in 63 252
+do
+  python scripts/run_krw.py --window "$n" --panel "$panel" \
+    --out "$reports/w$n-release" --no-bootstrap
+done
+python scripts/build_krw_desk.py --root "$reports" --panel "$panel" \
+  --out "$reports/KRW_Factor_Desk.html"
+```
+
+Open `KRW_Factor_Desk.html` locally to inspect daily contributions, residual flags, sensitivity to window length and a hypothetical NDF hedge. The generated page embeds daily observations.
+
+- [`run_krw.py`](scripts/run_krw.py) writes `matched.csv` for the table and `matched_six_seoul.csv` for daily contributions and residuals.
+- [`krw_robust.py`](scripts/krw_robust.py) writes `normality.json`, `errors.csv` and `metrics.csv` and compares OLS, Student-t and Kalman estimates.
+- [`krw_reversal.py`](scripts/krw_reversal.py) checks consecutive observations and delayed entry. For 48 observations with `2 ≤ |z| < 3`, spot moved against the residual by an average of 30.49 bp by the next quote and 2.17 bp over the following interval. The first interval starts at the same quote used to calculate the signal.
+
+## Code origins
+
+The [model and dashboard](https://github.com/Park-chul1/Project-Sigma/tree/0c71660a77c0890817000ef0261593c3566d2362) and [input pipeline](https://github.com/Park-chul1/sigma-data/tree/f9a3a6120d48c10213065169fab6fbfd621685b3/research/fx) come from the two linked revisions. This repository includes the QR solver, factor scoring, CRSP quality rules and calendar helpers needed for FX. Neither source repository needs to be installed.
