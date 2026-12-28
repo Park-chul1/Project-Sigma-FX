@@ -6,6 +6,16 @@ Project Sigma FX studies how much of each day's USD/KRW move can be explained by
 
 **Scope.** The model estimates exposures from earlier observations, then uses today's market moves to explain today's USD/KRW return. Walk-forward validation tests how well those exposures carry over. A tradable forecast would need a decision time, inputs available by that time and a return measured afterwards.
 
+## Forecast validation · USD/KRW
+
+In a [separate forecast study](docs/krw_fomc_forecast.md), the 252-observation rolling model had an RMSE of 54.96 bp over 1,747 forecasts in 2019–25. Predicting no change gave 54.24 bp. The pilot delays weekly FX inputs and outcome labels, uses current data vintages and measures returns starting at the first New York noon on a later quote date after each statement. The FOMC keyword control also failed to beat no change. Across 57 post-statement windows, adding both inflation and labor signals from any of three OpenAI models increased squared error relative to a rate-decision control.
+
+The [six-stage study in Korean](docs/forecast/final.md) tests signed returns, directional probabilities and variance separately. In a 231-observation 2026 check ending December 4, no active return forecast beat no change. A 50/50 blend of EWMA and a log-link variance regression reduced mean QLIKE from 9.4380 to 9.4253. Its uncertainty interval included zero. No candidate passed the full adoption rule.
+
+[Protocol](docs/forecast/protocol.md) · [All daily comparisons](docs/forecast/results.md) · [Offline reproduction](docs/forecast/reproduce.md)
+
+The [forecast error review](docs/krw_error_review.md) separates signed returns, direction and variance. It compares the ten largest misses with the five largest losses relative to no change, and distinguishes FOMC announcements during each return interval from forecasts made after publication.
+
 ## Ten years of same-day attribution
 
 On **2,203 common dates in 2016–25**, the continuous Kalman filter explained **49.40%** of daily return variation, compared with **48.79%** for rolling OLS. The improvement reversed in 2021–25. We retain the six-factor, 126-observation OLS model as the reference.
