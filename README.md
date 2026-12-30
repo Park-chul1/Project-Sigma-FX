@@ -8,7 +8,7 @@ Project Sigma FX studies how much of each day's USD/KRW move can be explained by
 
 ## Forecast validation · USD/KRW
 
-[Phase 8 · Astra effort and point-in-time FOMC replay](docs/forecast/phase8.md) pairs low and high reasoning on identical inputs across 105 meetings. The pre-submission report includes archive availability checks and non-LLM benchmarks. Model performance is pending.
+[Phase 8 · Astra effort and point-in-time FOMC replay](docs/forecast/phase8.md) pairs low and high reasoning on identical inputs across 105 meetings. [The input audit](docs/forecast/phase8_pit.md) traces 6,316 source uses. All 525 API requests completed on December 30, 2026. The output file has yet to be scored. The no-change benchmark achieved 67.15 bp RMSE in 57 post-statement windows over 2019–25.
 
 In a [separate forecast study](docs/krw_fomc_forecast.md), the 252-observation rolling model had an RMSE of 54.96 bp over 1,747 forecasts in 2019–25. Predicting no change gave 54.24 bp. The pilot delays weekly FX inputs and outcome labels, uses current data vintages and measures returns starting at the first New York noon on a later quote date after each statement. The FOMC keyword control also failed to beat no change. Across 57 post-statement windows, adding both inflation and labor signals from any of three OpenAI models increased squared error relative to a rate-decision control.
 
