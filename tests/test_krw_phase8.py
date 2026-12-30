@@ -123,3 +123,71 @@ def test_complete_paired_batch_out_of_order():
     assert cost == pytest.approx(.022)
     with pytest.raises(ValueError):
         ingest([record], lines+lines[:1])
+
+
+def test_influence_diagnostics_use_only_matched_forecasts():
+    from scripts.krw_phase8_review import compare, PAIRS
+    outcomes, records = {}, []
+    for i, day in enumerate(("2019-01-01", "2019-03-01", "2020-02-01", "2020-04-01")):
+        outcomes[day] = dict(start=day, end=str((pd.Timestamp(day)+pd.Timedelta(days=1+(i==3))).date()))
+        for model in set(x for pair in PAIRS for x in pair):
+            value = 1. if model=="archive_high" and i==0 else 2.
+            records.append(dict(model=model, event=day, actual_bp=1, fallback=i==2 and model=="archive_high",
+                                mse=value, brier=0, qlike=0))
+    results = compare(pd.DataFrame(records), outcomes)
+    a = results.query("model=='archive_high' and control=='same_inputs' and loss=='mse'").set_index("subset")
+    assert a.loc["all","wins"] == 1 and a.loc["all","max_leave_one_out"] == 0.
+    assert a.loc["both_valid","n"] == a.loc["one_day","n"] == 3
+    assert a.loc["all","delta"] == -.25
+
+
+def test_source_ledger_scope_and_cutoff():
+    from scripts.krw_phase8_review import source_ledger
+    stamp = "2019-01-01T15:30:00-05:00"
+    files = ["2019-01-01.html", "h10-20181231.html", "DGS2.csv"]
+    manifest = [dict(file=f, source="url", sha256="example") for f in files]
+    docs = [dict(file=f, available_at=stamp, current_vintage=f.endswith("csv")) for f in files]
+    rows = [dict(event="2019-01-01", cutoff=stamp, sources=docs)]
+    assert source_ledger(rows, manifest).scope.tolist() == ["all_arms", "archive_and_extended", "extended_only"]
+    with pytest.raises(ValueError):
+        source_ledger(rows, manifest[:-1])
+    docs[1]["available_at"] = "2019-01-01T15:31:00-05:00"
+    with pytest.raises(ValueError):
+        source_ledger(rows, manifest)
+
+
+def test_factor_table_keeps_failed_rows_separate_from_actuals():
+    from scripts.krw_phase8_review import factor_table
+    rows = {"2020-03-03": {"archive_low": dict(valid=True, values=dict(mean_bp=5)),
+                          "archive_high": dict(valid=False, error="incomplete")}}
+    df = factor_table(rows).set_index("arm")
+    assert np.isnan(df.loc["archive_high", "mean_bp"])
+    assert df.loc["archive_low", "mean_bp"] == 5 and "actual_bp" not in df
+
+
+def test_later_meetings_are_descriptive_only():
+    from scripts.krw_phase8_review import recent_scores
+    events = pd.DataFrame([dict(event=d, model="reference", fallback=False, mse=x*x,
+                                mae=x, brier=np.nan, qlike=0)
+                           for d, x in [("2026-05-18", 9.), ("2026-06-17", 2.)]])
+    scores = recent_scores(events).iloc[0]
+    assert scores.n == 1 and scores.rmse == 2 and scores.n_direction == 0
+
+
+def test_risk_controls_ignore_unpublished_and_separate_decisions():
+    from scripts.krw_phase8_review import policy_action, event_risk_controls
+    assert policy_action("The Committee decided today to lower the target range") == -1
+    assert policy_action("The Committee decided to maintain the target range. It may raise rates.") == 0
+    with pytest.raises(ValueError):
+        policy_action("There is a chance of a rate cut.")
+    inputs, labels = [], {}
+    for day, action, ready in [("2018-09-01", "keep", "2018-09-05"),
+                               ("2018-12-10", "raise", "2019-02-10"),
+                               ("2019-01-10", "raise", "2019-01-15")]:
+        current = f"Committee decided to {action} the target range"
+        inputs.append(dict(event=day, cutoff=day+"T18:00:00-05:00",
+                           full=dict(current=current, market=dict(ewma_rms_bp=10))))
+        labels[day] = dict(label_ready=ready+"T17:00:00-05:00", actual_bp=20.)
+    check = event_risk_controls(inputs, labels).set_index("model")
+    assert check.loc["decision_ewma", "var_bp2"] == 100
+    assert check.loc["meeting_ewma", "var_bp2"] == pytest.approx(100*24/21)

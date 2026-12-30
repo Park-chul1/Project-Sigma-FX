@@ -1,6 +1,6 @@
 # Phase 8 · Astra 추론 강도와 FOMC 정보 범위
 
-2026년 12월 30일 | [기존 실험](phase4.md) · [입력 구축](../../research/fx/pit_fomc.py) · [배치](../../research/fx/astra_pit.py) · [검증](../../factor_pipeline/krw_pit.py)
+2026년 12월 30일 | [기존 실험](phase4.md) · [회의별 입력 예시와 시점 검사](phase8_pit.md) · [입력 구축](../../research/fx/pit_fomc.py) · [배치](../../research/fx/astra_pit.py) · [검증](../../factor_pipeline/krw_pit.py)
 
 **이 문서는 유료 요청 전의 실험 설계와 비LLM 기준 성적을 기록한다.** 준비한 요청은 525건이다. 추론 결과가 없으면 Astra 점수를 계산하지 않는다.
 
