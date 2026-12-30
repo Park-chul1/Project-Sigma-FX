@@ -8,6 +8,8 @@ Project Sigma FX studies how much of each day's USD/KRW move can be explained by
 
 ## Forecast validation · USD/KRW
 
+[Phase 8 · Astra effort and point-in-time FOMC replay](docs/forecast/phase8.md) pairs low and high reasoning on identical inputs across 105 meetings. The pre-submission report includes archive availability checks and non-LLM benchmarks. Model performance is pending.
+
 In a [separate forecast study](docs/krw_fomc_forecast.md), the 252-observation rolling model had an RMSE of 54.96 bp over 1,747 forecasts in 2019–25. Predicting no change gave 54.24 bp. The pilot delays weekly FX inputs and outcome labels, uses current data vintages and measures returns starting at the first New York noon on a later quote date after each statement. The FOMC keyword control also failed to beat no change. Across 57 post-statement windows, adding both inflation and labor signals from any of three OpenAI models increased squared error relative to a rate-decision control.
 
 The [six-stage study in Korean](docs/forecast/final.md) tests signed returns, directional probabilities and variance separately. In a 231-observation 2026 check ending December 4, no active return forecast beat no change. A 50/50 blend of EWMA and a log-link variance regression reduced mean QLIKE from 9.4380 to 9.4253. Its uncertainty interval included zero. No candidate passed the full adoption rule.
