@@ -8,7 +8,9 @@ Project Sigma FX studies how much of each day's USD/KRW move can be explained by
 
 ## Forecast validation · USD/KRW
 
-[Phase 8 · Astra effort and point-in-time FOMC replay](docs/forecast/phase8.md) pairs low and high reasoning on identical inputs across 105 meetings. [The input audit](docs/forecast/phase8_pit.md) traces 6,316 source uses. All 525 API requests completed on December 30, 2026. The output file has yet to be scored. The no-change benchmark achieved 67.15 bp RMSE in 57 post-statement windows over 2019–25.
+**Current decision.** Use the prior-close Fed funds futures estimate as the policy benchmark. In [Phase 10 · consensus and event timing](docs/forecast/phase10.md), the implied move correlated 0.993 with the target-rate change across 39 quarterly meetings and 0.108 with the one-day USD/KRW return. Correcting it with the survey residual increased walk-forward rate MAE from 1.80 to 2.05 bp. The next comparison returns to the daily forecast models, with separate tests for return and variance. No daily factor has been added.
+
+[Phase 9 · event universe and measurement](docs/forecast/phase9.md) records release times, revision flags and paired documents. [Phase 8 · Astra replay](docs/forecast/phase8.md) scored 525 responses over 105 meetings. Across 57 post-statement windows, direct high-effort RMSE was 66.93 bp versus 67.15 bp for no change. The difference was inconclusive. [The input audit](docs/forecast/phase8_pit.md) traces 6,316 source uses.
 
 In a [separate forecast study](docs/krw_fomc_forecast.md), the 252-observation rolling model had an RMSE of 54.96 bp over 1,747 forecasts in 2019–25. Predicting no change gave 54.24 bp. The pilot delays weekly FX inputs and outcome labels, uses current data vintages and measures returns starting at the first New York noon on a later quote date after each statement. The FOMC keyword control also failed to beat no change. Across 57 post-statement windows, adding both inflation and labor signals from any of three OpenAI models increased squared error relative to a rate-decision control.
 

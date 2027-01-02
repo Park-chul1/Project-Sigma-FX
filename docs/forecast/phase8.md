@@ -2,9 +2,9 @@
 
 2026년 12월 30일 | [기존 실험](phase4.md) · [회의별 입력 예시와 시점 검사](phase8_pit.md) · [입력 구축](../../research/fx/pit_fomc.py) · [배치](../../research/fx/astra_pit.py) · [검증](../../factor_pipeline/krw_pit.py)
 
-**실행 현황** 2026년 12월 30일 17시 29분에 API 요청 525건이 모두 처리됐다. 실패는 0건이다. 응답 파일은 채점 환경으로 전송되지 않았다. 아래 수치는 비LLM 기준 모델의 성적이다.
+**채점 완료** 2026년 12월 30일에 처리된 525개 응답을 [제출 전 설계](https://github.com/Park-chul1/project-sigma-FX/blob/3a0c80a4ca03a492d3bdba03cb0543891f781372/docs/forecast/phase8.md)에 맞춰 검증했다. 105개 회의의 다섯 조건에서 형식 검사를 모두 통과했다. 재현할 때 기존 출력을 사용한다.
 
-[제출 전 설계 원본](https://github.com/Park-chul1/project-sigma-FX/blob/3a0c80a4ca03a492d3bdba03cb0543891f781372/docs/forecast/phase8.md)을 기준으로 결과를 검증한다. 기존 배치의 출력만 내려받아 채점할 수 있다. 동일한 요청을 다시 제출할 필요가 없다.
+2019~2025년 57건에서 무변화, 아카이브 Low 직접 예측, High 직접 예측의 RMSE는 각각 67.15, 66.96, 66.93bp였다. High 직접 예측과 무변화의 MSE 차이는 −30.60bp²였고 95% 구간은 −145.15~82.82bp²였다. 같은 입력의 결합형에서도 Low 72.46bp, High 72.58bp로 추론 강도를 높인 효과가 뚜렷하지 않았다. 후속 연구는 [발표 자료와 반응 구간 분리](phase9.md), [정책 기대와 원·달러 반응 측정](phase10.md)으로 이어진다.
 
 ## 검증할 질문
 

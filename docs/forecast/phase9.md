@@ -6,6 +6,8 @@
 
 **완료 범위**  발표 목록과 본문 발췌, 숫자 기준선, 문서 쌍, 채점 규칙과 검증 코드, 다섯 쌍의 예시 채점, 과거 Astra 점수의 사후 비교를 만들었다. 새 모델 전체 채점과 원·달러 수익률 백테스트는 실행하지 않았다. 새 유료 호출은 없었다.
 
+[이전 단계의 채점 결과](phase8.md) · [후속 단계의 금리 기대, 설문 잔차와 원화 NDF 분석](phase10.md)
+
 ## 1. 표본을 세는 방법
 
 Phase 8의 57건은 2019~2025년 FOMC 평가 건수다. 원래의 2014~2026년 FOMC 기록은 105건이다. 같은 기간에 월별 미국 지표와 두 종류의 한국 자료를 더했다. 아래 건수에는 학습용 과거 기간과 기존에 이미 본 2026년이 모두 들어간다.
@@ -59,7 +61,7 @@ LLM에는 같은 종류의 이전 문서와 현재 문서, 해당 종류의 질�
 미국 지표의 수치 449개는 보관된 본문의 표기를 사용했다. 0.1% 미만, 비교 기준월 부재, 여러 월이 묶인 경우 등 15개를 비워 두었다. 백만 단위로 반올림한 고용 수치에는 별도 표시가 있다. 정정 경고는 숫자 표에도 남겼다. 최초치 원장이나 컨센서스 자료로 해석하면 안 된다.
 
 - 과거 대비 위치는 같은 계열에서 현재를 제외한 직전까지 최소 12개 유효 관측치로 평균·표준편차를 계산한다. 표준편차가 0이면 결측이다.
-- 시장 예상과의 차이는 (발표 최초치 − 발표 전 컨센서스) / 이전 예측 오차의 표준편차로 정의한다. 대상 월, 단위, 계절조정, 만기를 먼저 맞춘다. 컨센서스 시각이 발표보다 이르고 과거 오차가 최소 12개인 경우만 허용한다. 함수는 구현했으나 예상치 시계열은 아직 확보하지 않았다. 과거 평균을 예상치로 대체하지 않는다.
+- 시장 예상과의 차이는 (발표 최초치 − 발표 전 컨센서스) / 이전 예측 오차의 표준편차로 정의한다. 대상 월, 단위, 계절조정, 만기를 먼저 맞춘다. 컨센서스 시각이 발표보다 이르고 과거 오차가 최소 12개인 경우만 허용한다. 이 단계에서는 함수만 검증했다. Phase 10에서 확보한 회고적 예상 기록에는 당시 확정 시각이 없어 이 기준을 충족하지 않는다. 과거 평균을 예상치로 대체하지 않는다.
 - 발표 내용과 시장 기대가 서로 다를 수 있다. 25bp 인상 때 시장이 50bp를 기대했다면 예상 차이는 −25bp다. 같은 회의의 향후 정책 경로 점수는 독립적으로 매긴다.
 
 ## 4. 기존 Astra 점수를 이용한 사후 점검
@@ -101,14 +103,14 @@ Jarociński–Karadi 원자료에서는 103개 FOMC 날짜가 연결됐다. 같�
 
 ## 7. 재현과 출처
 
-압축 파일을 푼 뒤 최상위 폴더에서 Python 3.11 이상으로 아래 명령을 실행한다. 의존성을 설치한 뒤에는 네트워크나 API 키 없이 실행할 수 있다. 기존 출력물을 덮어쓰지 않으므로 재실행할 때는 새 출력 경로를 사용한다.
+연구용 보관본에서 `snapshot/`과 `examples/`를 준비하고 Python 3.11 이상으로 아래 명령을 실행한다. 공개 저장소에는 시장 자료와 응답 원본을 포함하지 않는다. 재현용 폴더와 생성물은 저장소 밖에 둔다. 의존성을 설치한 뒤에는 네트워크나 API 키 없이 실행할 수 있다. 기존 출력물을 덮어쓰지 않으므로 재실행할 때는 새 출력 경로를 사용한다.
 
 ```bash
 python3 -m pip install -r requirements-phase9.txt
-python3 scripts/krw_phase9.py --snapshot snapshot --out replay
-python3 scripts/krw_phase9_windows.py --snapshot snapshot --out replay
-python3 scripts/krw_phase9_annotations.py --root replay --out packets.jsonl
-python3 scripts/krw_phase9_annotations.py --root replay --scope text --responses examples/demo_responses.jsonl --out demo.csv
+python3 scripts/krw_phase9.py --snapshot ../snapshot --out ../replay
+python3 scripts/krw_phase9_windows.py --snapshot ../snapshot --out ../replay
+python3 scripts/krw_phase9_annotations.py --root ../replay --out ../packets.jsonl
+python3 scripts/krw_phase9_annotations.py --root ../replay --scope text --responses ../examples/demo_responses.jsonl --out ../demo.csv
 python3 -m pytest -q tests/test_krw_phase9.py
 ```
 
